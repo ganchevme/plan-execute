@@ -3,6 +3,7 @@ name: Validate
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -29,5 +30,64 @@ jobs:
         run: python -m venv .venv
       - name: Check package
         run: .venv/bin/python scripts/check_package.py
-      - name: Test plan validator
+      - name: Run unit tests
         run: .venv/bin/python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Build and verify installers
+        run: |
+          .venv/bin/python scripts/package_installers.py
+          .venv/bin/python scripts/package_installers.py --verify
+
+  draft-release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: validate
+    concurrency: draft-release-${{ github.ref }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build and verify tagged installers
+        run: |
+          python -m venv .venv
+          .venv/bin/python scripts/package_installers.py --release-tag "$GITHUB_REF_NAME"
+          .venv/bin/python scripts/package_installers.py --verify --release-tag "$GITHUB_REF_NAME"
+      - name: Attach installers to a new draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          built_commit=$(git rev-parse HEAD)
+          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)
+          if [[ "$tag_commit" != "$built_commit" ]]; then
+            printf 'Tag %s no longer points to the built commit.\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+          existing_tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name')
+          if grep -Fqx -- "$GITHUB_REF_NAME" <<< "$existing_tags"; then
+            printf 'A release or draft already exists for %s. Inspect its assets before retrying.\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+          installer_guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#download-installers"
+          release_options=(--draft --verify-tag --generate-notes)
+          if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
+            release_options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${release_options[@]}" \
+            --title "$GITHUB_REF_NAME" --notes "[Choose an installer for your app]($installer_guide)." \
+            dist/plan-execute-skill.zip \
+            dist/plan-execute-gemini-skill.zip \
+            dist/plan-execute-chatgpt-plugin.zip \
+            dist/plan-execute-claude-plugin.zip \
+            dist/plan-execute-antigravity-plugin.zip \
+            dist/SHA256SUMS
