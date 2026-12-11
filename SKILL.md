@@ -36,3 +36,5 @@ The supported layout uses PROJECT.md plus TASKS.md. If a requested existing plan
 ## Completion
 
 Planning returns the guide/register links, important decisions and unresolved blockers. Execution returns completed task IDs, concise verification, local commit hashes when enabled, and remaining blockers or unfinished requested work. Continue through the authorized batch, stopping for scope completion or a concrete blocker; never claim completion solely from a worker’s report.
+
+In both handoffs, tell the user which material decisions agents made and why, and identify the material assumptions they relied on. Mark any assumptions that remain unverified and explain what would change if they were wrong. Cover local and delegated work, and include both phases when planning and execution are combined. Raise decisions that require the user's input before proceeding with the affected work.

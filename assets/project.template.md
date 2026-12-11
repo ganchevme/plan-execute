@@ -20,6 +20,8 @@ Review acceptance criteria, actual changes including new/untracked files, and ev
 
 Record concise evidence in task files and synchronize TASKS.md statuses. Update this guide only when scope, policy, preferences or routing change. Append log entries in append mode; relevant older logs may be read. Use an available permitted wrapper or direct capture without automatic installation. Commit accepted task changes/status only when enabled, before the next sequential task. No implied repository creation, push or history rewriting.
 
+Workers report material decisions they made and why, and the material assumptions they relied on. Mark any assumptions that remain unverified and explain what would change if they were wrong. Include the same information for local and delegated work in planning and execution handoffs to the user. Record details that future work depends on in the relevant task or contract. Raise decisions that require the user's input before doing the affected work.
+
 ## File map
 
 Adapt these entries to files actually present. Give each reference a purpose and read condition; read only relevant task inputs and triggered references, using targeted register/dependency lookups when useful.
