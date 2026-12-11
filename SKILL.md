@@ -3,7 +3,7 @@ name: plan-execute
 description: Plan software projects and execute or resume authorized tasks. Use for project planning, task decomposition, plan revisions, and delegated implementation with verification.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Plan & Execute

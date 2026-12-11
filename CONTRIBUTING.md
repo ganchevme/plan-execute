@@ -25,3 +25,16 @@ python3 -m venv .venv
 ```
 
 On Windows, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`. Include the relevant command results with your proposal. For instruction changes, explain the realistic scenario you checked and the observed behavior.
+
+## Build installer ZIPs
+
+From the source checkout, use the same local Python environment to build and verify the installers in `dist/`:
+
+```sh
+.venv/bin/python scripts/package_installers.py
+.venv/bin/python scripts/package_installers.py --verify
+```
+
+Use `--output-dir` with both commands to build and check another directory. Verification compares the ZIP contents and checksums with the current source.
+
+For a release, update the version in `SKILL.md` and the matching [changelog](CHANGELOG.md) entry, then push a new tag named `v` followed by that version. GitHub Actions runs the checks and attaches the five installers and `SHA256SUMS` to a draft release. Review its assets and publish it when ready. If a failed upload leaves a partial draft, review the run and complete the asset upload for that draft before publishing. The workflow preserves existing releases and drafts on reruns.

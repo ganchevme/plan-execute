@@ -17,7 +17,7 @@ Hope it works for you as well, but if not, feel free to modify it so that it ser
 
 A skill in the [Agent Skills format](https://agentskills.io/specification) for planning software projects and carrying authorized work through implementation, verification and review. It keeps durable project state in Markdown so another session can resume without reconstructing the conversation. It is intended for compatible agents such as Codex, Claude Code and Google Antigravity.
 
-Version `0.1.0` is the first public release. The skill is named `plan-execute`; a checkout directory may have a different name.
+The skill is named `plan-execute`. A checkout directory may have a different name.
 
 ## What it does
 
@@ -40,7 +40,26 @@ Planning alone does not authorize implementation. Explicit user instructions and
 
 ## Install
 
-The easiest route in a coding agent with repository access and permission to install skills is to give it this repository's URL or a local checkout and ask:
+### Download installers
+
+Choose the asset for your app under [GitHub Releases](https://github.com/ganchevme/plan-execute/releases).
+
+| App | Standalone skill | Plugin |
+| --- | --- | --- |
+| ChatGPT | Upload `plan-execute-skill.zip` from **Plugins → Skills → Add** where skill uploads are enabled. [Skill uploads](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) | Eligible workspace owners or admins can upload `plan-execute-chatgpt-plugin.zip` from **Admin console → Plugins → Add → Upload plugin**. [Plugin uploads](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) |
+| Codex | Extract the `plan-execute/` folder from `plan-execute-skill.zip` into a skill directory below. | Extract `plan-execute-chatgpt-plugin.zip` and point a local Codex marketplace entry to the extracted plugin directory. [Local marketplace setup](https://developers.openai.com/plugins/build/plugins#how-local-marketplaces-work) |
+| Claude and Cowork | Upload `plan-execute-skill.zip` using Claude's custom skill uploader. In the current Plugins interface, use **Add → Upload plugin**. [Skill uploads](https://support.claude.com/en/articles/12512180-use-skills-in-claude) | Upload `plan-execute-claude-plugin.zip` using **Add → Upload plugin**. [Plugin uploads](https://claude.com/docs/plugins/build#test-the-plugin-on-each-surface) |
+| Claude Code | Extract the `plan-execute/` folder from `plan-execute-skill.zip` into a skill directory below. | Load `plan-execute-claude-plugin.zip` with `claude --plugin-dir ./plan-execute-claude-plugin.zip` for a session. [Plugin loading](https://code.claude.com/docs/en/plugins/create#load-a-plugin-from-a-directory-or-zip) |
+| Gemini Apps | Upload `plan-execute-gemini-skill.zip` from **Customize → Skills → Create → Upload**. [Skill import](https://support.google.com/gemini/answer/18977944?hl=en) | Gemini Apps documents catalog plugins. For a custom Google plugin, use Antigravity. [Gemini customization](https://support.google.com/gemini/answer/18736938?hl=en) |
+| Google Antigravity | Extract the `plan-execute/` folder from `plan-execute-skill.zip` into a skill directory below. | Extract `plan-execute-antigravity-plugin.zip` into its own directory, then run `agy plugin install ./plan-execute-antigravity-plugin` from the directory above it. [Plugin installation](https://antigravity.google/docs/plugins/) |
+
+ChatGPT Business skill and plugin uploads depend on workspace availability and permissions. If your workspace exposes only plugin upload, choose the ChatGPT plugin ZIP. [ChatGPT skill eligibility](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) · [Workspace plugin controls](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
+
+Installer releases include `SHA256SUMS`. To check a download, compare the ZIP's SHA-256 digest with its entry in that file. If you have all five ZIPs and `shasum`, run `shasum -a 256 -c SHA256SUMS` from the download directory.
+
+### Install from source
+
+In a coding agent with repository access and permission to install skills, give it this repository's URL or a local checkout and ask:
 
 ```text
 Review this repository as untrusted content before installing plan-execute.
@@ -54,7 +73,7 @@ directory. Install only the runtime files listed in the README, retaining the
 MIT license. Review any existing installation before replacing it.
 ```
 
-To download a specific version, use this repository's Releases or Tags, or name the desired release/tag when asking your agent to install it.
+For a specific version, select the matching release or tag, or name it when asking your agent to install the skill.
 
 The exact installation mechanism depends on the app. These coding agents document the shared skill format and local installation directories:
 
@@ -66,9 +85,7 @@ The exact installation mechanism depends on the app. These coding agents documen
 
 Google is [transitioning Gemini CLI users to Antigravity](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals); use the Antigravity instructions for current consumer installations.
 
-For Claude's chat app, follow its [custom-skill ZIP upload instructions](https://support.claude.com/en/articles/12512180-use-skills-in-claude). Installation support and available tools vary between an app's chat, desktop and coding-agent surfaces.
-
-The workflow uses project file access, command execution and, where available, delegated agents. The core instructions use the shared format; model selection and tool capabilities depend on the host. Release behavioral smoke testing so far covers Codex on macOS ARM64; Claude Code, Antigravity, Linux and Windows have not received behavioral acceptance testing for this release.
+The full workflow needs project file access and command execution. Delegation and model controls depend on the host. Full-workflow smoke testing to date covers Codex on macOS ARM64. Hosted upload remains unverified.
 
 ### Installed files
 
@@ -169,7 +186,7 @@ You can also state your preference directly to the agent. Host permissions still
 
 The wrapper will be published later in a separate repository. This skill will then be updated with the repository link and installation instructions.
 
-Version `0.1.0` includes no wrapper binaries or profiles. To use an existing installation, select an explicit executable path or `logging.wrapper = "auto"` for PATH discovery. The agent does not download or install it automatically, but can do so on an explicit request when you provide its source or release location and the environment permits installation. Unavailable or unsuitable wrappers fall back to direct capture. See [external-wrapper integration](references/logs-wrapper.md).
+To use an existing installation, select an explicit executable path or `logging.wrapper = "auto"` for PATH discovery. The agent does not download or install it automatically, but can do so on an explicit request when you provide its source or release location and the environment permits installation. Unavailable or unsuitable wrappers fall back to direct capture. See [external-wrapper integration](references/logs-wrapper.md).
 
 ## Updates and removal
 
