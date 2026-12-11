@@ -20,7 +20,7 @@ REQUIRED = {
     'assets/tasks.template.md', 'assets/task.template.md', 'references/planning.md',
     'references/execution.md', 'references/settings.md', 'references/large-projects.md',
     'references/logs-wrapper.md', 'scripts/validate_plan.py', 'scripts/test_validate_plan.py',
-    'scripts/test_check_package.py',
+    'scripts/test_check_package.py', 'scripts/package_installers.py', 'scripts/test_package_installers.py',
 }
 FORBIDDEN = (
     '.DS_Store', 'Thumbs.db', '*.pyc', '*.pyo', '*.log', '*.tar', '*.tar.gz', '*.tgz',
@@ -39,6 +39,17 @@ def package_files(root):
     return {p.relative_to(root).as_posix() for p in root.rglob('*')
             if (p.is_symlink() or p.is_file())
             and not DEV_DIRS.intersection(p.relative_to(root).parts)}
+
+
+def skill_metadata(skill):
+    """Read the fields from this repository's single-line skill frontmatter."""
+    skill = skill.replace('\r\n', '\n')
+    frontmatter = re.match(r'\A---\n(.*?)\n---(?:\n|$)', skill, re.S)
+    header = frontmatter.group(1) if frontmatter else ''
+    name = re.search(r'^name: (\S+)\s*$', header, re.M)
+    description = re.search(r'^description: (\S[^\n]*)', header, re.M)
+    version = re.search(r'^  version: [\"\']?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)[\"\']?\s*$', header, re.M)
+    return tuple(match.group(1).rstrip() if match else '' for match in (name, description, version))
 
 
 def check(root):
@@ -62,19 +73,16 @@ def check(root):
         except UnicodeError:
             errors.append('non-text release file: ' + name)
 
-    skill = texts.get('SKILL.md', '')
-    frontmatter = re.match(r'\A---\n(.*?)\n---(?:\n|$)', skill, re.S)
-    header = frontmatter.group(1) if frontmatter else ''
-    if not re.search(r'^name: plan-execute\s*$', header, re.M):
+    name, description, version = skill_metadata(texts.get('SKILL.md', ''))
+    if name != 'plan-execute':
         errors.append('SKILL.md: missing plan-execute name in frontmatter')
-    if not re.search(r'^description: \S', header, re.M):
+    if not description:
         errors.append('SKILL.md: missing description in frontmatter')
-    version = re.search(r'^  version: [\"\']?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)[\"\']?\s*$', header, re.M)
     if not version:
         errors.append('SKILL.md: missing release version in metadata')
-    elif not re.search(r'^##\s+\[?' + re.escape(version.group(1)) + r'\]?(?:\s|$)',
+    elif not re.search(r'^##\s+\[?' + re.escape(version) + r'\]?(?:\s|$)',
                        texts.get('CHANGELOG.md', ''), re.M):
-        errors.append('CHANGELOG.md: missing entry for ' + version.group(1))
+        errors.append('CHANGELOG.md: missing entry for ' + version)
 
     for name, text in texts.items():
         if not name.endswith('.md') or name.startswith('assets/'):

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_package import REQUIRED, check
+from check_package import REQUIRED, check, skill_metadata
 
 
 class PackageTests(unittest.TestCase):
@@ -38,6 +38,15 @@ class PackageTests(unittest.TestCase):
 
     def test_valid_source_export(self):
         self.assertEqual(check(self.root)[0], [])
+
+    def test_missing_changelog_version_is_reported(self):
+        (self.root / 'CHANGELOG.md').write_text('# Changelog\n', encoding='utf-8')
+        _, _, version = skill_metadata((self.root / 'SKILL.md').read_text(encoding='utf-8'))
+        self.assertIn(f'CHANGELOG.md: missing entry for {version}', check(self.root)[0])
+
+    def test_skill_metadata_supports_crlf(self):
+        header = '---\r\nname: plan-execute\r\ndescription: Short skill description\r\nmetadata:\r\n  version: "1.2.3"\r\n---\r\n'
+        self.assertEqual(skill_metadata(header), ('plan-execute', 'Short skill description', '1.2.3'))
 
     def test_external_directory_symlink_is_rejected(self):
         self.symlink('linked-directory', self.outside, directory=True)

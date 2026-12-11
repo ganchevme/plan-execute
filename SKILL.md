@@ -1,6 +1,6 @@
 ---
 name: plan-execute
-description: Plan software projects and execute or resume their implementation through bounded tasks, delegated workers, verification and review. Use for project planning, task decomposition, revising plans, implementing selected tasks or batches, and continuing work under an existing plan. Not for unrelated one-off edits or implementation implied only by a planning request.
+description: Plan software projects and execute or resume authorized tasks. Use for project planning, task decomposition, plan revisions, and delegated implementation with verification.
 license: MIT
 metadata:
   version: "0.1.0"
