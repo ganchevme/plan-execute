@@ -5,6 +5,12 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build a draft release for, such as v0.1.1
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -21,6 +27,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
           persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -38,9 +45,11 @@ jobs:
           .venv/bin/python scripts/package_installers.py --verify
 
   draft-release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
     needs: validate
-    concurrency: draft-release-${{ github.ref }}
+    concurrency: draft-release-${{ inputs.tag || github.ref_name }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -49,7 +58,7 @@ jobs:
       - name: Check out tagged source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
           persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -58,33 +67,44 @@ jobs:
       - name: Build and verify tagged installers
         run: |
           python -m venv .venv
-          .venv/bin/python scripts/package_installers.py --release-tag "$GITHUB_REF_NAME"
-          .venv/bin/python scripts/package_installers.py --verify --release-tag "$GITHUB_REF_NAME"
+          # A manually selected tag could move between the validation and release checkouts.
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            .venv/bin/python scripts/check_package.py
+            .venv/bin/python -m unittest discover -s scripts -p 'test_*.py'
+          fi
+          .venv/bin/python scripts/package_installers.py --release-tag "$RELEASE_TAG"
+          .venv/bin/python scripts/package_installers.py --verify --release-tag "$RELEASE_TAG"
       - name: Attach installers to a new draft release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           built_commit=$(git rev-parse HEAD)
-          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)
-          if [[ "$tag_commit" != "$built_commit" ]]; then
-            printf 'Tag %s no longer points to the built commit.\n' "$GITHUB_REF_NAME" >&2
+          object_fields='.object | [.type, .sha] | @tsv'
+          tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq "$object_fields")
+          IFS=$'\t' read -r object_type object_sha <<< "$tag_object"
+          while [[ "$object_type" == tag ]]; do
+            tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha" --jq "$object_fields")
+            IFS=$'\t' read -r object_type object_sha <<< "$tag_object"
+          done
+          if [[ "$object_type" != commit || "$object_sha" != "$built_commit" ]]; then
+            printf 'Tag %s does not point to the built commit.\n' "$RELEASE_TAG" >&2
             exit 1
           fi
 
           existing_tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name')
-          if grep -Fqx -- "$GITHUB_REF_NAME" <<< "$existing_tags"; then
-            printf 'A release or draft already exists for %s. Inspect its assets before retrying.\n' "$GITHUB_REF_NAME" >&2
+          if grep -Fqx -- "$RELEASE_TAG" <<< "$existing_tags"; then
+            printf 'A release or draft already exists for %s. Inspect its assets before retrying.\n' "$RELEASE_TAG" >&2
             exit 1
           fi
 
-          installer_guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#download-installers"
+          installer_guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/README.md#download-installers"
           release_options=(--draft --verify-tag --generate-notes)
-          if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
+          if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then
             release_options+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" "${release_options[@]}" \
-            --title "$GITHUB_REF_NAME" --notes "[Choose an installer for your app]($installer_guide)." \
+          gh release create "$RELEASE_TAG" "${release_options[@]}" \
+            --title "$RELEASE_TAG" --notes "[Choose an installer for your app]($installer_guide)." \
             dist/plan-execute-skill.zip \
             dist/plan-execute-gemini-skill.zip \
             dist/plan-execute-chatgpt-plugin.zip \
